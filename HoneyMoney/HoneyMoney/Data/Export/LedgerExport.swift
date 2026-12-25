@@ -73,7 +73,7 @@ nonisolated struct CSVExport: Transferable, Sendable {
     let day: Day
 
     var fileName: String {
-        "HoneyMoney-\(kind.rawValue)-\(day.text).csv"
+        "Honey Money \(kind.rawValue) \(day.text).csv"
     }
 
     var text: String {
@@ -97,6 +97,6 @@ nonisolated struct BackupExport: Transferable, Sendable {
 
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .json) { try LedgerCoding.encode($0.ledger) }
-            .suggestedFileName { "HoneyMoney-backup-\($0.day.text).json" }
+            .suggestedFileName { "Honey Money backup \($0.day.text).json" }
     }
 }
