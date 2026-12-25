@@ -13,3 +13,4 @@ alwaysApply: false
 - **Never silence the compiler** with `@unchecked Sendable`, `nonisolated(unsafe)` or `@preconcurrency`. Correct the design.
 - **Start async work in a view with `.task`**, because SwiftUI cancels it when the view goes away. Do not start it with `Task {}` in `onAppear`.
 - **Do not treat `CancellationError` as a failure** to show to the user.
+- **Mark types in `Domain` and `Data` as `nonisolated` and `Sendable`**, so that code off the main actor can use them.

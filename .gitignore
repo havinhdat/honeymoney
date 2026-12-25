@@ -17,6 +17,7 @@ build/
 .env
 .env.*
 Secrets.xcconfig
+MoneyNote_*.csv
 
 .claude/settings.local.json
 .claude/rules/personal/

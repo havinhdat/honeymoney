@@ -1,26 +1,93 @@
 # 0001: Data storage and sync
 
-Status: Open
+Status: Accepted, 2026-12-25. This replaces the first decision of the same day, which was Cloud Firestore. The owner decided to join the paid Apple Developer Program, and that removes the main reason against CloudKit. No Firestore code was written.
 
 ## Problem
 
-Two people with different Apple Accounts must see and edit the same expenses.
-
-SwiftData is Apple's newest storage framework. Its automatic iCloud sync covers the devices of one person. Its [CloudKit options](https://developer.apple.com/documentation/swiftdata/modelconfiguration/cloudkitdatabase-swift.struct) are automatic, private and none, with no option for a shared database.
+Two people with different Apple Accounts on two iPhones must see and edit the same expenses. The app must work offline.
 
 ## Options
 
 | Option | For | Against |
 |--------|-----|---------|
-| Core Data with CloudKit sharing | Apple has a [sample for this case](https://developer.apple.com/documentation/coredata/sharing-core-data-objects-between-icloud-users). No server to operate. Works offline. | Older API, more code to learn. Apple devices only. |
-| SwiftData, local only | Easiest to learn. | Each person sees only their own data. A later change to sharing needs a migration. |
-| SwiftData with custom CloudKit sharing code | Newer storage API. | You write and maintain the sync code. |
-| Hosted backend, such as Firebase or Supabase | Can support Android or web later. | A third party holds the financial data. Needs accounts and access rules. |
-
-## Recommendation
-
-Use Core Data with CloudKit sharing, behind a repository protocol. Build the first screens with an in-memory repository, so that this decision does not block them.
+| **CloudKit sharing** | Apple service, no extra package. The data stays in the owner's iCloud. No sign-in screen. Invitation by link. | Needs the paid Apple program, also after the first year. We write the merge rules. |
+| Cloud Firestore | Free. [Offline storage is on by default](https://firebase.google.com/docs/firestore/manage-data/enable-offline). Merges single fields by itself. | Google holds the data. Each person must sign in. Adds the Firebase and Google Sign-In packages. |
+| Google Drive files | Data stays in your own Drive. | We write all the sync code, and there is no documented protection against an overwrite. |
+| SwiftData with CloudKit | Least code for one person. | The iOS 27.3 SDK has no shared database option in SwiftData, so it cannot sync two people. |
 
 ## Decision
 
-None yet.
+Use CloudKit with [`CKSyncEngine`](https://developer.apple.com/documentation/cloudkit/cksyncengine-5sie5), Apple's class that sends and receives changes.
+
+- `LocalLedgerRepository` stays the local store. The app reads and writes the local file first, and the sync engine copies the changes. Thus the app works offline and without an iCloud account.
+- Container: `iCloud.com.havinhdat.honeymoney`. A container is the app's own area in iCloud.
+- Access stays behind repository protocols, so that a later change of service does not change the screens.
+- No third party gets the expense data.
+
+## How two people share
+
+1. The owner's phone keeps all records in one custom record zone, `Household`, in the owner's private database.
+2. The owner opens **Settings > People** and invites the partner. The app shows the system sharing sheet, and the owner sends the link, for example in Messages.
+3. The share covers the full zone. `publicPermission` is `none`, so only the invited Apple Account can join. The partner can read and write.
+4. The partner taps the link and accepts. The zone then appears in the shared database of the partner.
+5. Each phone runs one sync engine for its database: private for the owner, shared for the partner.
+
+An accepted invitation replaces the data on the partner's phone. The app keeps a previous copy and tells the partner first.
+
+### Names
+
+Each expense stores a person id. The name of each person is shared, so both phones show the same real names. Do not store "Me" or "Partner" as a name, because it is wrong on the other phone.
+
+- Both real names are necessary before the owner can send an invitation.
+- The phone that accepts the invitation belongs to the partner. The app sets this by itself. If not, the new expenses of the partner get the wrong name. **Settings > People** can change it.
+
+## Records
+
+| Record type | Record name |
+|-------------|-------------|
+| `Expense` | UUID, or fixed cost id and month |
+| `Category`, `FixedCost`, `Person` | The id of the item |
+| `HouseholdSettings` | `settings` |
+
+An expense has: `amountVND`, `day`, `categoryId`, `memo`, `paidBy`, `enteredBy`, `isMajor`, `original` (amount, currency, rate, rate day), `fixedCostId`, `createdAt`, `updatedAt`, `updatedBy`, `deletedAt`.
+
+`day` is text such as `2026-12-25`, not a timestamp. A timestamp can move to a different day when the phone changes time zone on a trip.
+
+Store `amountVND`, `original` and `memo` in `encryptedValues`. CloudKit then encrypts them on the phone. Decide this before the first production schema, because a field that exists cannot become encrypted later. If CloudKit reports `CKErrorUserDidResetEncryptedDataKey`, send all local data again.
+
+## Conflicts
+
+The app saves with the default policy, which refuses a write when the server record changed. The app then merges three versions: the last version that both had, the local one and the server one.
+
+| Case | Result |
+|------|--------|
+| Both add expenses | No conflict. Each has its own id. |
+| Both edit different fields of one expense | Both edits stay. |
+| Both edit the same field | The edit with the later `updatedAt` stays. An old offline edit does not replace a newer one. |
+| One edits, one deletes | A delete sets `deletedAt`. The expense stays in Recently Deleted, and either person can restore it. |
+| Both phones create the same fixed cost expense | They have the same record name. The server record stays, unless the user edited the local one. |
+| Both enter the same purchase | Not a sync conflict, but more probable. The app shows a hint when the other person has an expense with the same day and amount. |
+
+Treat `amountVND` and `original` as one field in a merge. If not, the result can join an amount from one person with a rate from the other.
+
+## Limits
+
+- One request has a maximum of 250 records. The history of about 8,000 expenses needs about 32 requests. Use the batch initializer of `CKSyncEngine.RecordZoneChangeBatch`, which obeys the limit.
+- The data of both people uses the iCloud storage of the owner. It is only text, so it is small. If that storage is full, sync stops, and the app must say so.
+- The system selects the time of a sync. It is usually fast, but it can be late with low battery or no network. The app also syncs when it opens and on pull to refresh.
+- There are two environments. Xcode builds use development, and TestFlight builds use production. [Deploy the schema](https://developer.apple.com/documentation/cloudkit/deploying-an-icloud-container-s-schema) to production before the first TestFlight build.
+- After the schema is in production, a field or record type cannot be deleted. Only additions are possible.
+- CloudKit is not a backup. A delete syncs to both phones. Keep the JSON export.
+
+## If the membership stops
+
+Sync stops working, and no new build is possible. The local file keeps all data on each phone. Export the backup before the last build expires.
+
+## Check first
+
+Prove these on two iPhones before daily use:
+
+1. The partner can accept the invitation and see the data.
+2. An offline add, edit and delete arrive on the other phone.
+3. An edit of the same expense on both offline phones gives the result in the table above.
+4. The first upload of the full history completes.

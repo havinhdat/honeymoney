@@ -6,7 +6,7 @@ The owner is new to iOS development. Explain Apple terms when you first use them
 
 ## Status
 
-The repo has rules and docs only. There is no Xcode project yet. To create it, follow `docs/setup.md`.
+The app works on one iPhone, with data in a local file. It does not sync yet. The state of each milestone is in `docs/requirements.md`. To run the app, follow `docs/setup.md`.
 
 ## Decisions
 
@@ -14,11 +14,18 @@ The repo has rules and docs only. There is no Xcode project yet. To create it, f
 - Language: Swift 6 language mode
 - Tests: Swift Testing, and XCTest for UI tests
 - Packages: Swift Package Manager, Apple frameworks first
-- Storage and sync: open, see `docs/decisions/0001-data-sync.md`
+- Oldest iOS version: 27
+- Storage and sync: local file, and CloudKit sharing for two people, `docs/decisions/0001-data-sync.md`
+- Install and updates: paid Apple Developer Program, then TestFlight, `docs/decisions/0002-app-updates.md`
+- Money and exchange rates: `docs/decisions/0003-money-and-exchange-rates.md`
+- Major expenses: `docs/decisions/0004-major-expenses.md`
+- Fixed costs: `docs/decisions/0005-fixed-costs.md`
 
-## Target layout
+When the owner decides something new, add or update a file in `docs/decisions/` and this list.
 
-Xcode creates the outer folders. Add an inner folder when its first file exists.
+## Layout
+
+Xcode adds new files in these folders to the project by itself. Do not edit the project file to add a file.
 
 ```
 HoneyMoney/
@@ -37,11 +44,12 @@ HoneyMoney/
 
 ## Commands
 
-These work after the Xcode project exists. Run them from the repo root. If the simulator name is not found, list the names with `xcrun simctl list devices available`.
+Run them from the repo root. Use `iPhone 17` for `<device>`. If the simulator name is not found, list the names with `xcrun simctl list devices available`.
 
 ```sh
 xcodebuild -project HoneyMoney/HoneyMoney.xcodeproj -scheme HoneyMoney -destination 'platform=iOS Simulator,name=<device>' build
 xcodebuild -project HoneyMoney/HoneyMoney.xcodeproj -scheme HoneyMoney -destination 'platform=iOS Simulator,name=<device>' test
+xcodebuild -project HoneyMoney/HoneyMoney.xcodeproj -scheme HoneyMoney -destination 'platform=iOS Simulator,name=<device>' -only-testing:HoneyMoneyTests test
 ```
 
 ## Rules

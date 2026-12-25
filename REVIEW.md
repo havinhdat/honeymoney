@@ -16,12 +16,12 @@ Read `CLAUDE.md` and each file in `.claude/rules/` whose `paths` match the chang
 
 ## Check
 
-1. **Money:** `Decimal` only, currency stored, totals correct after a split.
+1. **Money:** no `Double`, VND stored, original amount and rate kept for foreign expenses, hidden major total shown.
 2. **Data:** no lost input or records, stored fields not removed or renamed.
 3. **Two people:** the change works when both people edit at the same time, and when one is offline.
-4. **Privacy:** no secrets, no real data, no new third party that gets data.
+4. **Privacy:** no secrets, no real data, no third party that gets data. Only the iCloud of the owner has it.
 5. **Logging:** no `print`, `Logger`, `os_log`, `NSLog`, `dump` or `debugPrint`.
-6. **UI:** works in dark mode, with large text and with VoiceOver.
+6. **UI:** system components, no extra tap to enter an expense, works in dark mode, with large text and with VoiceOver.
 7. **Tests:** new behavior has a test, and the full suite passes.
 
 ## Do not report

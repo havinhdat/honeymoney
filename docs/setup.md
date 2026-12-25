@@ -13,19 +13,50 @@ Xcode is Apple's tool to write, build and run iOS apps.
    xcodebuild -version
    ```
 
-## 2. Create the project
+## 2. Run in the simulator
 
-1. In Xcode, select **File > New > Project > iOS > App**.
-2. Set these values:
-   - Product Name: `HoneyMoney`
-   - Interface: SwiftUI
-   - Language: Swift
-   - Testing System: Swift Testing with XCTest UI Tests
-   - Storage: None, until [decision 0001](decisions/0001-data-sync.md) is closed
-3. Save it in the root of this repo. Clear **Create Git repository**, because the repo exists.
-4. In **Build Settings**, set Swift Language Version to 6. Make sure that Default Actor Isolation is `MainActor` and Approachable Concurrency is on.
-5. Select an iPhone simulator and press **Cmd+R**. The template app must start.
+The simulator is an iPhone that runs in a window on your Mac. It needs no Apple account.
 
-## 3. Apple account
+1. Open `HoneyMoney/HoneyMoney.xcodeproj` in Xcode.
+2. At the top of the window, select an iPhone simulator, such as **iPhone 17**.
+3. Press **Cmd+R** to build and run. Press **Cmd+U** to run the tests.
 
-The simulator needs no Apple account. A free account can run the app on your own iPhone for a short time. The paid Apple Developer Program is necessary for CloudKit, TestFlight and the App Store.
+## 3. Run on your iPhone
+
+A free Apple account can run the app on your own iPhone for 7 days at a time. With the paid program in section 4, this limit goes away. See [decision 0002](decisions/0002-app-updates.md).
+
+1. In Xcode, select **Xcode > Settings > Accounts** and add your Apple Account.
+2. Select the blue project icon at the top of the file list, then the **HoneyMoney** target, then **Signing & Capabilities**. A target is one product that Xcode builds.
+3. In **Team**, select your name with "(Personal Team)". Signing proves to the iPhone who built the app.
+4. If Xcode says that the bundle identifier is not available, change it to another unique name.
+5. Connect the iPhone with a cable and tap **Trust**. On the iPhone, turn on **Settings > Privacy & Security > Developer Mode** and restart it.
+6. Select your iPhone at the top of the window and press **Cmd+R**.
+7. The first time, the iPhone does not trust the app. Go to **Settings > General > VPN & Device Management**, select your account and tap **Trust**.
+
+After this, select **Window > Devices and Simulators** and turn on **Connect via network** to install without a cable on the same Wi-Fi.
+
+To import your history, put the MoneyNote CSV in the Files app of the iPhone, for example with AirDrop. In the app, open **Settings > Import and export > Import from MoneyNote**.
+
+## 4. Join the Apple Developer Program
+
+Do this to start milestone 3. It costs about 99 USD a year. Only you can do these steps, because they need your identity and your payment.
+
+1. Use the Apple Account that you want to own the app for many years. It must have [two-factor authentication](https://developer.apple.com/programs/enroll/).
+2. Install the **Apple Developer** app from the App Store on your iPhone, or open the [enrollment page](https://developer.apple.com/programs/enroll/).
+3. Enroll as an **Individual**. Type your legal name, not a nickname, and pay with your own card. If not, the approval is late.
+4. Use the same device for all the enrollment steps.
+5. Wait for the email from Apple that says the membership is active.
+
+Your partner does not need a membership. They need only an Apple Account with iCloud on.
+
+## 5. Turn on iCloud in Xcode
+
+Do this after the membership is active.
+
+1. In Xcode, open **HoneyMoney** target **> Signing & Capabilities**. In **Team**, select your name without "(Personal Team)".
+2. Select **+ Capability** and add **iCloud**. Select **CloudKit**. A capability is a permission for an Apple service.
+3. Under **Containers**, select **+** and type `iCloud.com.havinhdat.honeymoney`. If you changed the bundle identifier in section 3, tell the agent before you do this step. A container cannot be deleted later.
+4. Add the **Background Modes** capability and select **Remote notifications**. This lets iCloud tell the app about a change.
+5. On both iPhones, make sure that **Settings > your name > iCloud** is on.
+
+An agent writes the sync code and prepares the CloudKit schema.
