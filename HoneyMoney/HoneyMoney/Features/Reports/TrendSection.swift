@@ -1,41 +1,42 @@
-import Charts
 import SwiftUI
 
 struct TrendSection: View {
     @Environment(LedgerStore.self) private var store
     let report: ReportCalculator
-    let period: ReportPeriod
-    @State private var categoryIds: Set<String> = []
+    @Binding var window: TrendWindow
+    @Binding var categoryIds: Set<String>
 
     var body: some View {
+        let history = report.history(today: store.today)
+        let totals = report.categoryTotals(in: window.shownDays(history: history), categoryIds: categoryIds)
         Section {
-            MonthChart(
-                totals: report.monthTotals(
-                    endingAt: min(period.lastMonth, store.today.yearMonth),
-                    count: 12,
-                    categoryIds: categoryIds
-                ),
-                color: .accentColor
-            )
-            HiddenMajorLink(expenses: report.hiddenMajor(
-                endingAt: min(period.lastMonth, store.today.yearMonth),
-                monthCount: 12,
-                categoryIds: categoryIds
-            ))
-            Menu {
-                Button("All categories") { categoryIds = [] }
-                ForEach(choices) { category in
-                    Toggle(isOn: isChosen(category.id)) {
-                        Label(category.name, systemImage: category.symbol)
-                    }
-                }
-            } label: {
-                LabeledContent("Categories", value: selectionText)
-            }
-            .menuActionDismissBehavior(.disabled)
-        } header: {
-            Text("Last 12 months")
+            TrendChart(window: $window, report: report, categoryIds: categoryIds, color: .accentColor)
+            HiddenMajorLink(expenses: report.hiddenMajor(in: window.allDays(history: history), categoryIds: categoryIds))
+            categoryMenu
         }
+        Section {
+            if totals.isEmpty {
+                Text("No expenses")
+                    .foregroundStyle(.secondary)
+            }
+            CategoryTotalRows(totals: totals, report: report) { _ in window }
+        } header: {
+            TrendDetailHeader(window: window, history: history, amountVND: totals.reduce(0) { $0 + $1.amountVND })
+        }
+    }
+
+    private var categoryMenu: some View {
+        Menu {
+            Button("All categories") { categoryIds = [] }
+            ForEach(choices) { category in
+                Toggle(isOn: isChosen(category.id)) {
+                    Label(category.name, systemImage: category.symbol)
+                }
+            }
+        } label: {
+            LabeledContent("Categories", value: selectionText)
+        }
+        .menuActionDismissBehavior(.disabled)
     }
 
     private var choices: [Category] {
@@ -56,65 +57,5 @@ struct TrendSection: View {
                 if isOn { categoryIds.insert(id) } else { categoryIds.remove(id) }
             }
         )
-    }
-}
-
-struct MonthChart: View {
-    let totals: [MonthTotal]
-    let color: Color
-    @State private var selectedText: String?
-
-    private var selected: MonthTotal? {
-        selectedText.flatMap { text in totals.first { $0.month.text == text } }
-    }
-
-    private var average: Int {
-        let used = totals.drop { $0.amountVND == 0 }
-        return used.isEmpty ? 0 : used.reduce(0) { $0 + $1.amountVND } / used.count
-    }
-
-    var body: some View {
-        VStack(alignment: .leading) {
-            Text(selected.map { "\($0.month.title): \($0.amountVND.vndText)" } ?? String(localized: "Average: \(average.vndText)"))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-            Chart {
-                ForEach(totals) { total in
-                    BarMark(x: .value("Month", total.month.text), y: .value("Amount", total.amountVND))
-                        .foregroundStyle(color)
-                        .opacity(selected == nil || selected == total ? 1 : 0.35)
-                        .cornerRadius(3)
-                        .accessibilityLabel(total.month.title)
-                        .accessibilityValue(total.amountVND.vndText)
-                }
-                if average > 0 {
-                    RuleMark(y: .value("Average", average))
-                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4]))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .chartXSelection(value: $selectedText)
-            .chartXAxis {
-                AxisMarks { value in
-                    AxisValueLabel {
-                        if let text = value.as(String.self), let month = YearMonth(text: text) {
-                            Text(month.firstDay.date.formatted(.dateTime.month(.narrow)))
-                        }
-                    }
-                }
-            }
-            .chartYAxis {
-                AxisMarks { value in
-                    AxisGridLine()
-                    AxisValueLabel {
-                        if let amount = value.as(Int.self) { Text(amount.compactVNDText) }
-                    }
-                }
-            }
-            .frame(height: 180)
-        }
-        .padding(.vertical, 8)
-        .sensoryFeedback(.selection, trigger: selected?.id)
     }
 }

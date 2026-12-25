@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct SummarySection<Swipe: Gesture>: View {
-    @Environment(LedgerStore.self) private var store
     let report: ReportCalculator
     let period: ReportPeriod
     let swipe: Swipe
@@ -12,7 +11,7 @@ struct SummarySection<Swipe: Gesture>: View {
                 Text("Spent")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                Text(report.total(in: period).vndText)
+                Text(report.total(in: period.days).vndText)
                     .font(.title.bold())
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -21,7 +20,7 @@ struct SummarySection<Swipe: Gesture>: View {
             .contentShape(.rect)
             .simultaneousGesture(swipe)
             .accessibilityElement(children: .combine)
-            HiddenMajorLink(expenses: report.hiddenMajor(in: period))
+            HiddenMajorLink(expenses: report.hiddenMajor(in: period.days))
             switch period {
             case .month:
                 ComparisonRow(title: "Previous month", other: period.previous, period: period, report: report)
@@ -29,24 +28,19 @@ struct SummarySection<Swipe: Gesture>: View {
             case .year:
                 ComparisonRow(title: "Previous year", other: period.previous, period: period, report: report)
             }
-        } footer: {
-            if period.contains(store.today) && store.today < period.lastDay {
-                Text("Compared up to the same day.")
-            }
         }
     }
 }
 
 private struct ComparisonRow: View {
-    @Environment(LedgerStore.self) private var store
     let title: LocalizedStringKey
     let other: ReportPeriod
     let period: ReportPeriod
     let report: ReportCalculator
 
     var body: some View {
-        let comparison = report.compare(period, with: other, today: store.today)
-        let hidden = report.hiddenMajorTotal(in: other, comparedWith: period, today: store.today)
+        let comparison = report.compare(period, with: other)
+        let hidden = report.hiddenMajor(in: other.days).reduce(0) { $0 + $1.amountVND }
         AmountRow {
             Text(title)
         } amount: {

@@ -1,37 +1,63 @@
 import SwiftUI
 
 struct ReportsView: View {
+    private enum Mode: Hashable {
+        case overview, trend
+    }
+
     @Environment(LedgerStore.self) private var store
+    @State private var mode = Mode.overview
     @State private var scope = ReportScope.everyday
     @State private var personId: String?
     @State private var chosenPeriod: ReportPeriod?
-
-    private static let minimumSwipe: CGFloat = 60
+    @State private var chosenTrend: TrendWindow?
+    @State private var trendCategoryIds: Set<String> = []
 
     private var period: ReportPeriod {
         chosenPeriod ?? .month(store.today.yearMonth)
+    }
+
+    private var trend: Binding<TrendWindow> {
+        Binding(get: { chosenTrend ?? TrendWindow(today: store.today) }, set: { chosenTrend = $0 })
     }
 
     var body: some View {
         let report = ReportCalculator(expenses: store.expenses, scope: scope, personId: personId)
         NavigationStack {
             List {
-                Section {
-                    PeriodHeader(period: Binding(get: { period }, set: { chosenPeriod = $0 }), today: store.today)
-                        .contentShape(.rect)
-                        .simultaneousGesture(periodSwipe)
-                    ScopePicker(scope: $scope)
-                        .pickerStyle(.segmented)
+                switch mode {
+                case .overview:
+                    Section {
+                        PeriodHeader(period: Binding(get: { period }, set: { chosenPeriod = $0 }), today: store.today)
+                            .contentShape(.rect)
+                            .simultaneousGesture(periodSwipe)
+                        ScopePicker(scope: $scope)
+                            .pickerStyle(.segmented)
+                    }
+                    .listRowSeparator(.hidden)
+                    SummarySection(report: report, period: period, swipe: periodSwipe)
+                    CategorySection(report: report, period: period)
+                    PeopleSection(report: report, period: period)
+                case .trend:
+                    Section {
+                        ScopePicker(scope: $scope)
+                            .pickerStyle(.segmented)
+                    }
+                    TrendSection(report: report, window: trend, categoryIds: $trendCategoryIds)
                 }
-                .listRowSeparator(.hidden)
-                SummarySection(report: report, period: period, swipe: periodSwipe)
-                CategorySection(report: report, period: period)
-                TrendSection(report: report, period: period)
-                PeopleSection(report: report, period: period)
             }
+            .id(mode)
             .navigationTitle("Reports")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Picker("View", selection: $mode) {
+                        Text("Overview").tag(Mode.overview)
+                        Text("Trend").tag(Mode.trend)
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     ReportFilterMenu(scope: $scope, personId: $personId, showsScope: false)
                 }
@@ -40,14 +66,11 @@ struct ReportsView: View {
     }
 
     private var periodSwipe: some Gesture {
-        DragGesture(minimumDistance: 30)
-            .onEnded { value in
-                let width = value.translation.width
-                guard abs(width) > Self.minimumSwipe, abs(width) > abs(value.translation.height) * 2 else { return }
-                let next = period.moved(by: width < 0 ? 1 : -1)
-                guard next.firstDay <= store.today else { return }
-                withAnimation { chosenPeriod = next }
-            }
+        horizontalSwipe { steps in
+            let next = period.moved(by: steps)
+            guard next.firstDay <= store.today else { return }
+            withAnimation { chosenPeriod = next }
+        }
     }
 }
 
@@ -101,19 +124,6 @@ private struct PeriodHeader: View {
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
-    }
-}
-
-extension ReportPeriod {
-    var title: String {
-        switch self {
-        case .month(let month): month.title
-        case .year(let year): year.formatted(.number.grouping(.never))
-        }
-    }
-
-    var lastMonth: YearMonth {
-        lastDay.yearMonth
     }
 }
 

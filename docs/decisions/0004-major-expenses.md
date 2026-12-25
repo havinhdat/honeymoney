@@ -22,7 +22,7 @@ A trip or a large repair hides all other categories in a chart. In the old data,
 - The user can always change the switch. After that, a change of the amount does not change it.
 - Fixed costs are never major by default.
 - Reports open in **Everyday**, which leaves out major expenses. One tap changes to **All**.
-- The calendar, the 12-month trend and the comparisons also start in Everyday and show what they hide.
+- The calendar, the trend and the comparisons also start in Everyday and show what they hide.
 - Everyday always shows the hidden total, for example "2 major expenses hidden", with a link to the list. A total must never look complete when it is not.
 
 With this rule on the old data, 11 months fall to 4, all in 2021 and 2022. About 6 expenses a year are major.

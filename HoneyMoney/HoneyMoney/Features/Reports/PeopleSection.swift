@@ -37,7 +37,7 @@ struct PeopleSection: View {
     }
 
     private var rows: [Row] {
-        let totals = report.personTotals(in: period)
+        let totals = report.personTotals(in: period.days)
         let known = store.people.map { Row(id: $0.id, name: $0.name, amountVND: totals[$0.id] ?? 0) }
         let unset = Row(id: "", name: String(localized: "Not set"), amountVND: totals[nil] ?? 0)
         return (known + [unset]).filter { $0.amountVND > 0 }

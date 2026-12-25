@@ -19,9 +19,9 @@ struct ExpenseCalendarView: View {
                     month: Binding(get: { shownMonth }, set: { month = $0 }),
                     selectedDay: $selectedDay
                 )
-                LabeledContent(shownMonth.title, value: report.total(in: .month(shownMonth)).vndText)
+                LabeledContent(shownMonth.title, value: report.total(in: ReportPeriod.month(shownMonth).days).vndText)
                     .bold()
-                HiddenMajorLink(expenses: report.hiddenMajor(in: .month(shownMonth)))
+                HiddenMajorLink(expenses: report.hiddenMajor(in: ReportPeriod.month(shownMonth).days))
             }
             if let selectedDay {
                 let expenses = report.expenses.filter { $0.day == selectedDay }
