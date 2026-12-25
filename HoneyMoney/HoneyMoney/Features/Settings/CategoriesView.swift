@@ -31,8 +31,6 @@ struct CategoriesView: View {
                     moved.move(fromOffsets: source, toOffset: destination)
                     Task { await store.reorder(moved) }
                 }
-            } footer: {
-                Text("The Add screen shows the categories that you used most in the last 60 days first. It uses this order for the others.")
             }
             let archived = store.ledger.categories.filter(\.isArchived)
             if !archived.isEmpty {

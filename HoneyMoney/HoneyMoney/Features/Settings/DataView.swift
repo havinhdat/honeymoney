@@ -39,8 +39,6 @@ struct DataView: View {
                 }
             } header: {
                 Text("Import")
-            } footer: {
-                Text("You can import a newer MoneyNote file again. Expenses that are already here are not added twice.")
             }
             if isWorking {
                 ProgressView("Working…")

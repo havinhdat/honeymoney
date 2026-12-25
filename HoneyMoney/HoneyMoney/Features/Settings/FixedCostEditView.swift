@@ -113,10 +113,8 @@ struct FixedCostEditView: View {
                 }
             }
         } footer: {
-            if cost.asksForAmount {
-                Text("Use this for bills such as water. The Add screen reminds you on the day.")
-            } else {
-                Text(amount?.vndText ?? "")
+            if !cost.asksForAmount, let amount {
+                Text(amount.vndText)
             }
         }
     }

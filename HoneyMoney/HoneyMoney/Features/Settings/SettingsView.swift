@@ -21,11 +21,9 @@ struct SettingsView: View {
                     NavigationLink("People") { PeopleView() }
                 }
                 Section {
-                    Picker("Major from", selection: majorLimit) {
+                    Picker("Major expense from", selection: majorLimit) {
                         ForEach(limits, id: \.self) { Text($0.vndText).tag($0) }
                     }
-                } footer: {
-                    Text("An expense of this amount or more is major. Everyday reports leave it out. A change applies to new and edited expenses.")
                 }
                 Section {
                     NavigationLink("Import and export") { DataView() }

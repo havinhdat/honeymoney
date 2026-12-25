@@ -16,6 +16,11 @@ System components [get a new iOS design by themselves](https://developer.apple.c
 - **Never copy the glass look by hand.** Use `.buttonStyle(.glass)` or `.glassEffect()`, and only on controls that float above content.
 - **Use SF Symbols** for icons and system colors for chart and category colors.
 
+## Text
+
+- **Never add text that explains a control or states the obvious**, such as "Tap a color" or "December is not complete yet". Make the control clear instead.
+- **Keep text that prevents data loss or a wrong amount.**
+
 ## Gestures
 
 - **Use the system gesture:** `.swipeActions`, `.contextMenu`, `.refreshable`, sheet drag, and chart selection.
