@@ -6,7 +6,7 @@ The owner is new to iOS development. Explain Apple terms when you first use them
 
 ## Status
 
-The app works on one iPhone, with data in a local file. Sync with CloudKit is built, but it is off (`CloudSettings.isEnabled`) until the owner has the Apple Developer membership. It is tested with a simulated iCloud. The state of each milestone is in `docs/requirements.md`. To run the app, follow `docs/setup.md`.
+The app works on one iPhone, with data in a local file. Sync with CloudKit and the automatic backup are built, but they are off (`CloudSettings.isEnabled`) until the owner has the Apple Developer membership. They are tested with a simulated iCloud. The state of each milestone is in `docs/requirements.md`. To run the app, follow `docs/setup.md`.
 
 ## Decisions
 
@@ -20,7 +20,8 @@ The app works on one iPhone, with data in a local file. Sync with CloudKit is bu
 - Money and exchange rates: `docs/decisions/0003-money-and-exchange-rates.md`
 - Major expenses: `docs/decisions/0004-major-expenses.md`
 - Fixed costs: `docs/decisions/0005-fixed-costs.md`
-- Automatic backup, planned and not built: `docs/decisions/0006-automatic-backup.md`
+- Automatic backup to iCloud Drive: `docs/decisions/0006-automatic-backup.md`
+- Start, recovery and reset: `docs/decisions/0007-start-and-recovery.md`
 
 When the owner decides something new, add or update a file in `docs/decisions/` and this list.
 

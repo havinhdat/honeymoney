@@ -26,13 +26,13 @@ To add an expense, type the amount and tap a category. That tap saves it. The ap
 - **Reports.** Compare a month with the previous one or with last year. Tap a bar or a pie slice to see what is in it.
 - **Calendar and search.** The calendar shows the total of each day. Search works without Vietnamese accents: `dien` finds `điện`.
 - **Your own categories.** Rename, sort, color and archive them.
-- **Backup.** Export all data to one file and restore it later. The app also imports a MoneyNote report and exports a file that MoneyNote can restore.
+- **Backup.** Export all data to one file and restore it later. With iCloud on, the app also saves a backup in iCloud Drive each day that something changed. The app also imports a MoneyNote report and exports a file that MoneyNote can restore.
 
 ## Status
 
 The app works on one iPhone. **It does not sync yet**, so the data is only on that phone.
 
-Sync between two iPhones through iCloud is built and works with a [simulated iCloud](docs/two-phone-test.md). It starts when the project has an Apple Developer membership. After that, TestFlight will install updates without a cable. The app is for two people and will not be in the App Store. The [milestones](docs/requirements.md#milestones) show what is done.
+Sync between two iPhones through iCloud and a daily backup to iCloud Drive are built. They work with a [simulated iCloud](docs/two-phone-test.md), and start when the project has an Apple Developer membership. After that, TestFlight will install updates without a cable. The app is for two people and will not be in the App Store. The [milestones](docs/requirements.md#milestones) show what is done.
 
 ## Privacy
 

@@ -98,6 +98,24 @@ Treat `amountVND` and `original` as one field in a merge. If not, the result can
 
 The [two-phone test](../two-phone-test.md) checks this with the simulated server.
 
+## Change the partner
+
+Not supported, 2026-12-26. The owner decided to document this limit and not to build a solution now.
+
+The app has two fixed people, `person-1` and `person-2`. Each expense stores the id, not the name. After sharing stops, the owner keeps all records and can invite another person, but that person also becomes the one who is not the owner:
+
+- A new name for that id also changes the name on all expenses of the first partner.
+- The new partner sees the full history.
+- **Stop sharing** on the owner's phone ends the share, so the partner loses access to the shared data. Both keep their local copy. It needs a network, so that the app never says that sharing stopped while the partner still has access.
+
+A solution must keep the first partner as a past person and add a new person with a new id. This changes the join step, the payer choice and the People report. Until then, do not give the id of one person to a different person.
+
+## Change the phone
+
+The person ids do not change, so old expenses keep the correct names. Transfer from the old iPhone, or install the app and accept the shared data that it finds. See [0007](0007-start-and-recovery.md).
+
+Do not tap **Stop sharing** on an old phone. It ends sharing for the Apple Account, not only for that phone. Delete the app from the old phone instead.
+
 ## If the membership stops
 
 Sync stops working, and no new build is possible. The local file keeps all data on each phone. Export the backup before the last build expires.

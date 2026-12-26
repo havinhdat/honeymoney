@@ -20,5 +20,5 @@ alwaysApply: false
 - **Put amounts, memos and names in `encryptedValues`.** A field cannot become encrypted later.
 - **Never store a future expense.**
 - **Never delete or rename a stored field** after real data exists. Add a new field, and read old records without it. CloudKit also refuses this in production.
-- **Show the user a sync problem that they must correct**, such as no iCloud account or full iCloud storage.
+- **Show the user a sync or backup problem that they must correct**, such as no iCloud account or full iCloud storage.
 - **Use an in-memory repository** for tests and previews.
