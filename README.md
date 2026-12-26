@@ -4,7 +4,7 @@
 
 <h1 align="center">Honey Money</h1>
 
-<p align="center">A private iPhone app for a married couple to track what they spend.</p>
+<p align="center">A private iPhone app for couples to track what they spend.</p>
 
 <p align="center">
   <img src="docs/images/entry.png" width="23%" alt="New expense screen with 85 typed, and Lunch and Transportation marked as likely categories">
