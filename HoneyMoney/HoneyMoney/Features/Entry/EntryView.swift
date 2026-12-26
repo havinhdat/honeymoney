@@ -73,6 +73,7 @@ private struct EntryForm: View {
         .onAppear { focus = .amount }
         .onChange(of: model.savedCount) { focus = .amount }
         .onChange(of: model.draft.amountText) {
+            model.removeSavedText()
             model.clearNotice()
             model.refreshLikelyCategories(in: store)
         }

@@ -31,6 +31,32 @@ struct EntryModelTests {
         #expect(model.draft.paidBy == store.ownerId)
     }
 
+    @Test func digitsTypedWhileTheFieldClearsDoNotJoinTheSavedAmount() async {
+        let (model, store) = await make()
+        model.draft.amountText = "85"
+        await model.save(categoryId: "lunch", in: store)
+        for (typed, expected) in [("854", "4"), ("8540", "40")] {
+            model.draft.amountText = typed
+            model.removeSavedText()
+            #expect(model.draft.amountText == expected)
+        }
+    }
+
+    @Test func nextAmountCanStartWithTheSavedDigits() async {
+        let (model, store) = await make()
+        model.draft.amountText = "1"
+        await model.save(categoryId: "lunch", in: store)
+        for typed in ["1", "15", "150"] {
+            model.draft.amountText = typed
+            model.removeSavedText()
+            #expect(model.draft.amountText == typed)
+        }
+        await model.save(categoryId: "lunch", in: store)
+        model.draft.amountText = "1500"
+        model.removeSavedText(now: .now + .seconds(1))
+        #expect(model.draft.amountText == "1500")
+    }
+
     @Test func failedSaveKeepsTheInput() async {
         let (model, store) = await make()
         await repository.setFailsToSave(true)

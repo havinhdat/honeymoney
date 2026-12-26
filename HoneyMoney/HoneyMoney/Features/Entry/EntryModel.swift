@@ -9,6 +9,8 @@ final class EntryModel {
         case needsRate
     }
 
+    private static let clearingTime = Duration.milliseconds(300)
+
     var draft: ExpenseDraft
     var isLoadingRate = false
     private(set) var notice: Notice?
@@ -17,6 +19,8 @@ final class EntryModel {
     private(set) var savedCount = 0
     private(set) var rejectedCount = 0
     private var isSaving = false
+    private var savedText: (text: String, savedAt: ContinuousClock.Instant)?
+    private var isRemovingSavedText = false
 
     init(day: Day, currency: String, paidBy: String) {
         draft = ExpenseDraft(day: day, currency: currency, paidBy: paidBy)
@@ -52,6 +56,8 @@ final class EntryModel {
         defer { isSaving = false }
         let submitted = draft
         clearForNext(ownerId: store.ownerId)
+        savedText = (submitted.amountText, .now)
+        isRemovingSavedText = false
         guard let expense = await store.add(submitted, categoryId: categoryId) else {
             if draft.amountText.isEmpty { draft = submitted }
             return
@@ -79,6 +85,17 @@ final class EntryModel {
     func clearNotice() {
         guard !draft.amountText.isEmpty else { return }
         notice = nil
+    }
+
+    func removeSavedText(now: ContinuousClock.Instant = .now) {
+        guard let saved = savedText, !draft.amountText.isEmpty else { return }
+        let isLeftover = draft.amountText.count > saved.text.count && draft.amountText.hasPrefix(saved.text)
+        guard now - saved.savedAt < Self.clearingTime, isLeftover || isRemovingSavedText else {
+            savedText = nil
+            return
+        }
+        isRemovingSavedText = true
+        if isLeftover { draft.amountText.removeFirst(saved.text.count) }
     }
 
     func startAgain(today: Day, ownerId: String) {
