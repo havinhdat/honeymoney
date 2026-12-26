@@ -55,6 +55,10 @@ nonisolated struct SimulatedServer: Sendable {
         get throws { try read(\.hasPartner) }
     }
 
+    func fields(named name: String) throws -> SyncFields? {
+        try locked { try load().records[name]?.fields }
+    }
+
     func createZone() throws {
         try change { $0.hasZone = true }
     }
@@ -79,6 +83,13 @@ nonisolated struct SimulatedServer: Sendable {
             return true
         }
         guard accepted else { throw HouseholdCloudError.noInvitation }
+    }
+
+    func endShare() throws {
+        try change {
+            $0.isInvitationOpen = false
+            $0.hasPartner = false
+        }
     }
 
     func removePartner() throws {

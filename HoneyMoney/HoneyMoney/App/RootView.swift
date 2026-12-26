@@ -9,16 +9,18 @@ struct RootView: View {
         Group {
             switch store.phase {
             case .loading: ProgressView()
-            case .ready: tabs.answersInvitations(store)
+            case .ready: tabs.answersInvitations(store).offersRecovery(store)
             case .failed(let error): LoadFailedView(error: error)
             }
         }
         .task {
             if store.phase == .loading { await store.load() }
+            await store.backUpIfDue()
         }
         .task {
             for await _ in NotificationCenter.default.notifications(named: .NSCalendarDayChanged).map({ _ in () }) {
                 await store.refreshDay()
+                await store.backUpIfDue()
             }
         }
         .task {
@@ -30,6 +32,7 @@ struct RootView: View {
             guard phase == .active else { return }
             Task {
                 await store.refreshDay()
+                await store.backUpIfDue()
                 await store.sync?.syncNow()
             }
         }
@@ -44,9 +47,13 @@ struct RootView: View {
                 } label: {
                     Label { Text(item.title) } icon: { Image(systemName: item.symbol) }
                 }
-                .badge(item == .settings && store.sync?.summary.problem != nil ? Text(verbatim: "!") : nil)
+                .badge(item == .settings && hasProblem ? Text(verbatim: "!") : nil)
             }
         }
+    }
+
+    private var hasProblem: Bool {
+        store.sync?.summary.problem != nil || store.backup?.problem != nil
     }
 
     @ViewBuilder private func content(of item: AppScreen) -> some View {

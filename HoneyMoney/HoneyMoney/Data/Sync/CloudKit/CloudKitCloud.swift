@@ -62,15 +62,31 @@ actor CloudKitCloud: HouseholdCloud {
         }
     }
 
+    func findHousehold() async throws -> FoundHousehold? {
+        guard try await container.accountStatus() == .available else { throw HouseholdCloudError.noAccount }
+        if let shared = try await findHousehold(role: .partner) { return shared }
+        return try await findHousehold(role: .owner)
+    }
+
+    private func findHousehold(role: SyncRole) async throws -> FoundHousehold? {
+        let database = database(for: role)
+        for zone in try await database.allRecordZones() where zone.zoneID.zoneName == CloudSettings.zoneName {
+            let name = SyncKind.settings.recordName(id: HouseholdSettings.id)
+            guard let record = try await record(CKRecord.ID(recordName: name, zoneID: zone.zoneID), in: database) else { continue }
+            let settings = try SyncCoding.decode(CloudRecordCoding.fields(of: record)).item.settings
+            let zoneOwner = role == .partner ? zone.zoneID.ownerName : nil
+            return FoundHousehold(role: role, zoneOwner: zoneOwner, ownerPersonId: settings?.ownerId)
+        }
+        return nil
+    }
+
     func invite() async throws -> HouseholdInvitation {
         guard try await container.accountStatus() == .available else { throw HouseholdCloudError.noAccount }
         let database = container.privateCloudDatabase
         let zone = CKRecordZone(zoneID: CloudSettings.zoneId(owner: nil))
         _ = try await database.save(zone)
         let shareId = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zone.zoneID)
-        do {
-            if let share = try await database.record(for: shareId) as? CKShare { return .cloudKit(share, container) }
-        } catch let error as CKError where error.code == .unknownItem {}
+        if let share = try await record(shareId, in: database) as? CKShare { return .cloudKit(share, container) }
         let share = CKShare(recordZoneID: zone.zoneID)
         share[CKShare.SystemFieldKey.title] = "Honey Money"
         share.publicPermission = .none
@@ -82,6 +98,24 @@ actor CloudKitCloud: HouseholdCloud {
         guard case .cloudKit(let metadata) = request else { throw HouseholdCloudError.noInvitation }
         guard metadata.participantRole != .owner else { throw HouseholdCloudError.ownInvitation }
         return try await container.accept(metadata).recordID.zoneID.ownerName
+    }
+
+    func endShare() async throws {
+        guard try await container.accountStatus() == .available else { throw HouseholdCloudError.noAccount }
+        let shareId = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: CloudSettings.zoneId(owner: nil))
+        do {
+            _ = try await container.privateCloudDatabase.deleteRecord(withID: shareId)
+        } catch let error as CKError {
+            guard [.unknownItem, .zoneNotFound, .userDeletedZone].contains(error.code) else { throw error }
+        }
+    }
+
+    private func record(_ id: CKRecord.ID, in database: CKDatabase) async throws -> CKRecord? {
+        do {
+            return try await database.record(for: id)
+        } catch let error as CKError where error.code == .unknownItem {
+            return nil
+        }
     }
 
     func stop(leaving: Bool) async {

@@ -5,6 +5,7 @@ struct SharingView: View {
     @Environment(LedgerStore.self) private var store
     let sync: HouseholdSync
     @State private var isConfirmingStop = false
+    @State private var isConfirmingReset = false
 
     var body: some View {
         Form {
@@ -27,12 +28,27 @@ struct SharingView: View {
                     .ignoresSafeArea()
             }
         }
-        .confirmationDialog("Stop sharing on this iPhone?", isPresented: $isConfirmingStop, titleVisibility: .visible) {
+        .confirmationDialog(stopTitle, isPresented: $isConfirmingStop, titleVisibility: .visible) {
             Button("Stop sharing", role: .destructive) {
                 Task { await sync.stop() }
             }
         } message: {
-            Text("The expenses stay on this iPhone. New changes do not reach the other iPhone.")
+            if sync.summary.role == .owner {
+                Text("\(partnerName) keeps a copy of the expenses, but gets no new changes. To share again, send a new invitation. This also applies if you stop from an old iPhone.")
+            } else {
+                Text("The expenses stay on this iPhone. New changes do not reach the other iPhone.")
+            }
+        }
+        .confirmationDialog("Reset this iPhone to the shared data?", isPresented: $isConfirmingReset, titleVisibility: .visible) {
+            Button("Reset", role: .destructive) {
+                Task { await sync.resetToShared() }
+            }
+        } message: {
+            if sync.summary.pendingCount > 0 {
+                Text("^[\(sync.summary.pendingCount) change](inflect: true) on this iPhone did not reach iCloud and will be lost.")
+            } else {
+                Text("This iPhone downloads all shared expenses again.")
+            }
         }
         .showsSyncFailures(sync)
     }
@@ -53,6 +69,9 @@ struct SharingView: View {
             } else {
                 inviteButton
             }
+            Button("Use shared data from iCloud", systemImage: "icloud.and.arrow.down") {
+                Task { await sync.findSharedData(store) }
+            }
         }
     }
 
@@ -64,14 +83,19 @@ struct SharingView: View {
             if sync.summary.role == .owner {
                 inviteButton
             }
+            Button("Reset to shared data", systemImage: "arrow.counterclockwise.icloud", role: .destructive) { isConfirmingReset = true }
             Button("Stop sharing", systemImage: "xmark.icloud", role: .destructive) { isConfirmingStop = true }
         }
     }
 
     private var inviteButton: some View {
         Button("Invite \(partnerName)", systemImage: "person.badge.plus") {
-            Task { await sync.invite(ownerId: store.ownerId) }
+            Task { await sync.invite(store) }
         }
+    }
+
+    private var stopTitle: LocalizedStringKey {
+        sync.summary.role == .owner ? "Stop sharing with \(partnerName)?" : "Stop sharing on this iPhone?"
     }
 
     private var partnerName: String {

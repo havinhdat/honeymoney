@@ -22,7 +22,9 @@ nonisolated protocol HouseholdCloud: Sendable {
     func start() async
     func sendSoon() async
     func syncNow() async
+    func findHousehold() async throws -> FoundHousehold?
     func invite() async throws -> HouseholdInvitation
     func accept(_ request: JoinRequest) async throws -> String?
+    func endShare() async throws
     func stop(leaving: Bool) async
 }

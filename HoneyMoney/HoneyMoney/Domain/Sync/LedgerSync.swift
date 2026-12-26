@@ -45,6 +45,20 @@ nonisolated extension Ledger {
         }
     }
 
+    mutating func exchangePeople(_ first: String, _ second: String) {
+        func exchanged(_ id: String?) -> String? {
+            id == first ? second : id == second ? first : id
+        }
+        for index in expenses.indices {
+            expenses[index].paidBy = exchanged(expenses[index].paidBy)
+            expenses[index].enteredBy = exchanged(expenses[index].enteredBy)
+            expenses[index].updatedBy = exchanged(expenses[index].updatedBy)
+        }
+        for index in fixedCosts.indices {
+            fixedCosts[index].paidBy = exchanged(fixedCosts[index].paidBy)
+        }
+    }
+
     func restoring(_ backup: Ledger, now: Date) -> Ledger {
         var result = backup
         result.householdOwnerId = householdOwnerId

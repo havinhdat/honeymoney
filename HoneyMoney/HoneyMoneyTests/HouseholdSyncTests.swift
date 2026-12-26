@@ -41,7 +41,7 @@ struct HouseholdSyncTests {
     private func connect() async {
         await owner.store.load()
         await partner.store.load()
-        await owner.sync.invite(ownerId: owner.store.ownerId)
+        await owner.sync.invite(owner.store)
         await owner.cloud.syncNow()
         await partner.sync.join(.simulated)
         await partner.waitUntil { partner.store.ownerId == Person.second.id && partner.sync.isOn }
@@ -103,7 +103,7 @@ struct HouseholdSyncTests {
     @Test func invitationWithoutNetworkChangesNothing() async {
         await owner.store.load()
         await owner.cloud.setOffline(true)
-        await owner.sync.invite(ownerId: owner.store.ownerId)
+        await owner.sync.invite(owner.store)
         #expect(owner.sync.failure == .notReachable)
         #expect(!owner.sync.isOn)
         _ = await partner.store.load()

@@ -6,16 +6,18 @@ actor SimulatedCloud: HouseholdCloud {
 
     private let repository: LocalLedgerRepository
     private let pollInterval: Duration?
+    private let account: SyncRole?
     private(set) var isOffline = false
     private var knownVersions: [String: Int] = [:]
     private var polling: Task<Void, Never>?
     private var isSyncing = false
     private var needsAnotherSync = false
 
-    init(server: SimulatedServer, repository: LocalLedgerRepository, pollInterval: Duration? = .seconds(1)) {
+    init(server: SimulatedServer, repository: LocalLedgerRepository, pollInterval: Duration? = .seconds(1), account: SyncRole? = nil) {
         self.server = server
         self.repository = repository
         self.pollInterval = pollInterval
+        self.account = account
     }
 
     func setOffline(_ value: Bool) async {
@@ -55,6 +57,14 @@ actor SimulatedCloud: HouseholdCloud {
         } while needsAnotherSync
     }
 
+    func findHousehold() async throws -> FoundHousehold? {
+        guard !isOffline else { throw HouseholdCloudError.notReachable }
+        guard let account, try server.hasZone, try account == .owner || server.hasPartner,
+              let fields = try server.fields(named: SyncKind.settings.recordName(id: HouseholdSettings.id))
+        else { return nil }
+        return FoundHousehold(role: account, zoneOwner: nil, ownerPersonId: try SyncCoding.decode(fields).item.settings?.ownerId)
+    }
+
     func invite() async throws -> HouseholdInvitation {
         guard !isOffline else { throw HouseholdCloudError.notReachable }
         try server.createZone()
@@ -66,6 +76,11 @@ actor SimulatedCloud: HouseholdCloud {
         guard !isOffline else { throw HouseholdCloudError.notReachable }
         try server.acceptInvitation()
         return nil
+    }
+
+    func endShare() async throws {
+        guard !isOffline else { throw HouseholdCloudError.notReachable }
+        try server.endShare()
     }
 
     func stop(leaving: Bool) async {

@@ -4,7 +4,7 @@ import Observation
 @Observable
 final class HouseholdSync {
     enum Failure: Equatable {
-        case noAccount, notReachable, ownInvitation, invitationClosed, notSaved
+        case noAccount, notReachable, ownInvitation, invitationClosed, notSaved, noSharedData
     }
 
     private(set) var summary = SyncSummary()
@@ -24,6 +24,11 @@ final class HouseholdSync {
 
     var isOn: Bool {
         summary.role != nil
+    }
+
+    func readSummary() async {
+        guard let latest = try? await repository.summary else { return }
+        summary = latest
     }
 
     func follow(_ store: LedgerStore) {
@@ -49,11 +54,57 @@ final class HouseholdSync {
         await cloud.syncNow()
     }
 
-    func invite(ownerId: String) async {
+    func connect(_ household: FoundHousehold, _ store: LedgerStore) async -> Bool {
+        await work { try await start(household, store) }
+    }
+
+    func findSharedData(_ store: LedgerStore) async {
         await work {
+            guard let household = try await cloud.findHousehold() else {
+                failure = .noSharedData
+                return
+            }
+            try await start(household, store)
+        }
+    }
+
+    func resetToShared() async {
+        await work {
+            guard let household = try await cloud.findHousehold() else {
+                failure = .noSharedData
+                return
+            }
+            await cloud.stop(leaving: false)
+            do {
+                try await repository.resetToShared(household)
+            } catch {
+                await cloud.start()
+                throw error
+            }
+            await cloud.start()
+            await cloud.syncNow()
+        }
+    }
+
+    private func start(_ household: FoundHousehold, _ store: LedgerStore) async throws {
+        let person = household.personId(in: store.people)
+        try await repository.connect(to: household, as: person, insteadOf: store.ownerId)
+        if let person { store.ownerId = person }
+        await cloud.start()
+        await cloud.syncNow()
+    }
+
+    func invite(_ store: LedgerStore) async {
+        await work {
+            if !isOn, let household = try await cloud.findHousehold() {
+                try await start(household, store)
+                guard household.role == .owner else { return }
+                invitation = try await cloud.invite()
+                return
+            }
             let created = try await cloud.invite()
             if !isOn {
-                try await repository.startAsOwner(personId: ownerId)
+                try await repository.startAsOwner(personId: store.ownerId)
                 await cloud.start()
             }
             invitation = created
@@ -72,6 +123,7 @@ final class HouseholdSync {
 
     func stop() async {
         await work {
+            if summary.role == .owner { try await cloud.endShare() }
             await cloud.stop(leaving: true)
             try await repository.stopSync()
         }
@@ -89,12 +141,14 @@ final class HouseholdSync {
         try? await repository.finishChoosingPerson()
     }
 
-    private func work(_ body: () async throws -> Void) async {
-        guard !isWorking else { return }
+    @discardableResult
+    private func work(_ body: () async throws -> Void) async -> Bool {
+        guard !isWorking else { return false }
         isWorking = true
         defer { isWorking = false }
         do {
             try await body()
+            return true
         } catch let error as HouseholdCloudError {
             failure = switch error {
             case .noAccount: .noAccount
@@ -107,5 +161,6 @@ final class HouseholdSync {
         } catch {
             failure = .notReachable
         }
+        return false
     }
 }

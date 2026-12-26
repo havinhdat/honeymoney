@@ -21,6 +21,7 @@ private struct SyncFailureAlert: ViewModifier {
         case .notReachable: "iCloud is not available now. Nothing was changed. Try again later."
         case .ownInvitation: "This invitation is from this iCloud account. Open it on the other iPhone."
         case .invitationClosed: "This invitation is not open. Ask for a new one."
+        case .noSharedData: "Your iCloud account has no shared expenses. Nothing was changed."
         case .notSaved: "Nothing was changed. Make sure that your iPhone has free space, then try again."
         }
     }

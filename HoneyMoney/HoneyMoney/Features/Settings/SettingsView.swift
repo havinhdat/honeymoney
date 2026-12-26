@@ -35,10 +35,20 @@ struct SettingsView: View {
                     }
                 }
                 Section {
-                    NavigationLink("Import and export") { DataView() }
+                    NavigationLink {
+                        DataView()
+                    } label: {
+                        if store.backup?.problem == nil {
+                            Text("Import and export")
+                        } else {
+                            Label("Import and export", systemImage: "exclamationmark.icloud")
+                        }
+                    }
                     NavigationLink("Recently deleted") { RecentlyDeletedView() }
                 } footer: {
-                    if store.sync?.isOn ?? false {
+                    if hasAutomaticBackup {
+                        EmptyView()
+                    } else if store.sync?.isOn ?? false {
                         Text("A delete goes to both iPhones. Export a backup regularly.")
                     } else {
                         Text("Your data is only on this iPhone. Export a backup regularly.")
@@ -58,6 +68,11 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
         }
+    }
+
+    private var hasAutomaticBackup: Bool {
+        guard let backup = store.backup else { return false }
+        return backup.isOn && backup.problem == nil
     }
 
     private var limits: [Int] {

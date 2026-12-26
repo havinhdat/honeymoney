@@ -6,11 +6,13 @@ nonisolated enum ImportedFile {
         defer {
             if hasAccess { url.stopAccessingSecurityScopedResource() }
         }
-        do {
-            return try Data(contentsOf: url)
-        } catch {
-            throw ImportError.unreadable
+        var coordinationError: NSError?
+        var data: Data?
+        NSFileCoordinator().coordinate(readingItemAt: url, error: &coordinationError) { url in
+            data = FileManager.default.contents(atPath: url.path)
         }
+        guard let data else { throw ImportError.unreadable }
+        return data
     }
 
     static func text(_ data: Data) throws -> String {

@@ -12,6 +12,9 @@ struct DataView: View {
 
     var body: some View {
         Form {
+            if let backup = store.backup {
+                BackupSection(backup: backup)
+            }
             Section {
                 ShareLink("Full backup", item: BackupExport(ledger: store.ledger, day: store.today), preview: SharePreview("Honey Money backup"))
                 ShareLink("Expenses for MoneyNote", item: MoneyNoteExport(ledger: store.ledger, day: store.today), preview: SharePreview("Expenses for MoneyNote"))

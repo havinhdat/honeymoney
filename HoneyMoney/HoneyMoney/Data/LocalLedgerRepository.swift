@@ -120,6 +120,38 @@ extension LocalLedgerRepository {
         announce.yield()
     }
 
+    func connect(to household: FoundHousehold, as personId: String?, insteadOf previousPersonId: String) throws {
+        var changed = try currentLedger()
+        try store({ try LedgerCoding.encode(changed) }, in: beforeSharingURL)
+        if let personId, personId != previousPersonId, changed.people.allSatisfy({ $0.realName == nil }) {
+            changed.exchangePeople(personId, previousPersonId)
+        }
+        changed.householdOwnerId = nil
+        let pending = changed.syncItems.map { item in
+            (item.recordName, PendingChange(base: nil, editedAt: item.expense?.updatedAt ?? Date(timeIntervalSince1970: 0)))
+        }
+        try write(SyncState(
+            role: household.role,
+            zoneOwner: household.zoneOwner,
+            pending: Dictionary(pending, uniquingKeysWith: { first, _ in first }),
+            hasAllData: false,
+            needsPerson: false
+        ))
+        try write(changed)
+        stoppedProblem = nil
+        announce.yield()
+    }
+
+    func resetToShared(_ household: FoundHousehold) throws {
+        if let before = try? currentLedger() {
+            try store({ try LedgerCoding.encode(before) }, in: beforeSharingURL)
+        }
+        try write(SyncState(role: household.role, zoneOwner: household.zoneOwner, hasAllData: false, needsPerson: false))
+        try write(.initial)
+        stoppedProblem = nil
+        announce.yield()
+    }
+
     func stopSync(problem: SyncProblem? = nil) throws {
         do {
             if FileManager.default.fileExists(atPath: syncURL.path) {

@@ -14,8 +14,10 @@ private struct BackupRestorer: ViewModifier {
             .fileImporter(isPresented: $isPicking, allowedContentTypes: [.json]) { picked in
                 Task { await open(picked) }
             }
+            .fileDialogDefaultDirectory(store.backup?.status.folder)
+            .task { await store.backup?.refresh() }
             .confirmationDialog(
-                "Replace all data on this iPhone?",
+                title,
                 isPresented: Binding(get: { backup != nil }, set: { if !$0 { backup = nil } }),
                 titleVisibility: .visible,
                 presenting: backup
@@ -26,7 +28,11 @@ private struct BackupRestorer: ViewModifier {
                     }
                 }
             } message: { backup in
-                Text("The backup has \(backup.expenses.count) expenses. Data that is on this iPhone now is removed. You cannot undo this.")
+                if isShared {
+                    Text("The backup has \(backup.expenses.count) expenses. Changes after this backup are lost on both iPhones. Later expenses go to Recently deleted.")
+                } else {
+                    Text("The backup has \(backup.expenses.count) expenses. Data that is on this iPhone now is removed. You cannot undo this.")
+                }
             }
             .alert(
                 "Could not open the backup",
@@ -35,6 +41,14 @@ private struct BackupRestorer: ViewModifier {
             ) { _ in
                 Button("OK", role: .cancel) {}
             } message: { Text($0) }
+    }
+
+    private var isShared: Bool {
+        store.sync?.isOn ?? false
+    }
+
+    private var title: LocalizedStringKey {
+        isShared ? "Replace all data on both iPhones?" : "Replace all data on this iPhone?"
     }
 
     private func open(_ picked: Result<URL, any Error>) async {

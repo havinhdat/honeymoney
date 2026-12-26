@@ -29,6 +29,8 @@ final class LedgerStore {
 
     let rates: any RateSource
     let sync: HouseholdSync?
+    let backup: AutomaticBackup?
+    let recovery: StartRecovery?
 
     private static let ownerKey = "ownerId"
     private static let currencyKey = "currency"
@@ -42,6 +44,8 @@ final class LedgerStore {
         repository: any LedgerRepository,
         rates: any RateSource,
         sync: HouseholdSync? = nil,
+        backup: AutomaticBackup? = nil,
+        recovery: StartRecovery? = nil,
         defaults: UserDefaults? = nil,
         calendar: @autoclosure @escaping () -> Calendar = .localGregorian,
         now: @escaping () -> Date = { Date() }
@@ -49,6 +53,8 @@ final class LedgerStore {
         self.repository = repository
         self.rates = rates
         self.sync = sync
+        self.backup = backup
+        self.recovery = recovery
         self.defaults = defaults
         self.calendar = calendar
         self.now = now
@@ -89,6 +95,7 @@ final class LedgerStore {
         phase = .loading
         do {
             show(try await repository.load())
+            await sync?.readSummary()
             phase = .ready
             sync?.follow(self)
             await refreshDay()
@@ -120,6 +127,28 @@ final class LedgerStore {
             return .addExpense(FixedCostSchedule.expense(for: occurrence, amountVND: amount, enteredBy: ownerId, now: now()))
         }
         await save(changes)
+    }
+
+    var canBackUp: Bool {
+        phase == .ready && !ledger.expenses.isEmpty && sync?.summary.hasAllData ?? true
+    }
+
+    func backUpIfDue() async {
+        guard phase == .ready else { return }
+        if let recovery {
+            await recovery.check(self)
+            guard recovery.hasStarted else {
+                await backup?.refresh()
+                return
+            }
+        }
+        guard canBackUp else { return }
+        await backup?.backUpIfDue(ledger, on: today)
+    }
+
+    func backUpNow() async {
+        guard canBackUp else { return }
+        await backup?.backUpNow(ledger, on: today)
     }
 
     func showReceivedChanges(startsMissingCosts: Bool) async {
@@ -278,11 +307,24 @@ final class LedgerStore {
     @discardableResult
     func replaceAll(with ledger: Ledger) async -> Bool {
         guard await save([.replaceAll(ledger)]) else { return false }
+        await sync?.readSummary()
         phase = .ready
         sync?.follow(self)
         if !ledger.people.contains(where: { $0.id == ownerId }), let first = ledger.people.first {
             ownerId = first.id
         }
+        await refreshDay()
+        return true
+    }
+
+    func restoreKeepingNewItems(_ backup: Ledger) async -> Bool {
+        let expenses = Set(backup.expenses.map(\.id))
+        let categories = Set(backup.categories.map(\.id))
+        let costs = Set(backup.fixedCosts.map(\.id))
+        let new = ledger.categories.filter { !categories.contains($0.id) }.map(LedgerChange.putCategory)
+            + ledger.fixedCosts.filter { !costs.contains($0.id) }.map(LedgerChange.putFixedCost)
+            + ledger.expenses.filter { !expenses.contains($0.id) }.map(LedgerChange.addExpense)
+        guard await save([.replaceAll(backup)] + new) else { return false }
         await refreshDay()
         return true
     }
