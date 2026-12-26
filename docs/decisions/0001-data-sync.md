@@ -45,15 +45,15 @@ Each expense stores a person id. The name of each person is shared, so both phon
 
 | Record type | Record name |
 |-------------|-------------|
-| `Expense` | UUID, or fixed cost id and month |
-| `Category`, `FixedCost`, `Person` | The id of the item |
-| `HouseholdSettings` | `settings` |
+| `Expense` | `Expense:` and a UUID, or the fixed cost id and month |
+| `Category`, `FixedCost`, `Person` | The type, `:` and the id of the item |
+| `HouseholdSettings` | `HouseholdSettings:settings` |
 
-An expense has: `amountVND`, `day`, `categoryId`, `memo`, `paidBy`, `enteredBy`, `isMajor`, `original` (amount, currency, rate, rate day), `fixedCostId`, `createdAt`, `updatedAt`, `updatedBy`, `deletedAt`.
+An expense has: `amountVND`, `day`, `categoryId`, `memo`, `paidBy`, `enteredBy`, `isMajor`, `isMajorChosenByUser`, `original` (amount, currency, rate, rate day), `fixedCostId`, `createdAt`, `updatedAt`, `updatedBy`, `deletedAt`.
 
 `day` is text such as `2026-12-25`, not a timestamp. A timestamp can move to a different day when the phone changes time zone on a trip.
 
-Store `amountVND`, `original` and `memo` in `encryptedValues`. CloudKit then encrypts them on the phone. Decide this before the first production schema, because a field that exists cannot become encrypted later. If CloudKit reports `CKErrorUserDidResetEncryptedDataKey`, send all local data again.
+Store `amountVND`, `original` and `memo` of an expense, `prices` and `memo` of a fixed cost, and the name of a category or person in `encryptedValues`. CloudKit then encrypts them on the phone. Decide this before the first production schema, because a field that exists cannot become encrypted later. If CloudKit reports `CKErrorUserDidResetEncryptedDataKey`, send all local data again.
 
 ## Conflicts
 
@@ -79,11 +79,32 @@ Treat `amountVND` and `original` as one field in a merge. If not, the result can
 - After the schema is in production, a field or record type cannot be deleted. Only additions are possible.
 - CloudKit is not a backup. A delete syncs to both phones. Keep the JSON export.
 
+## Implementation
+
+| Part | Work |
+|------|------|
+| `Domain/Sync` | Merge rules. No CloudKit. |
+| `LocalLedgerRepository` | Writes the ledger, and keeps the list of changes to send in `sync.json`. For each change it keeps the last version that both phones had. |
+| `Data/Sync/SyncCoding` | Changes an item to fields and back |
+| `Data/Sync/CloudKit` | `CKSyncEngine`, the invitation and iCloud errors |
+| `Data/Sync/Simulated` | A shared folder that behaves like the server. Debug builds only. |
+
+- `CloudSettings.isEnabled` is `false` until the membership is active. Then the app has no Sharing screen and does not use CloudKit.
+- The app writes the list of changes before the ledger, so a crash between them sends a change again but does not lose one.
+- The app does not keep the CloudKit version of each record. An edit of an old record is refused one time, merged and sent again.
+- Names, settings and categories go first, so that a new phone shows real names early.
+- A restored backup marks later expenses as deleted. It does not remove records.
+- A record that this version cannot read stops the read position. The app asks for an update, and reads the record again after it.
+
+The [two-phone test](../two-phone-test.md) checks this with the simulated server.
+
 ## If the membership stops
 
 Sync stops working, and no new build is possible. The local file keeps all data on each phone. Export the backup before the last build expires.
 
 ## Check first
+
+The simulated server passed these on 2026-12-26. CloudKit itself was started only in a simulator with no iCloud account.
 
 Prove these on two iPhones before daily use:
 

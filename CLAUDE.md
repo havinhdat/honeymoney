@@ -6,7 +6,7 @@ The owner is new to iOS development. Explain Apple terms when you first use them
 
 ## Status
 
-The app works on one iPhone, with data in a local file. It does not sync yet. The state of each milestone is in `docs/requirements.md`. To run the app, follow `docs/setup.md`.
+The app works on one iPhone, with data in a local file. Sync with CloudKit is built, but it is off (`CloudSettings.isEnabled`) until the owner has the Apple Developer membership. It is tested with a simulated iCloud. The state of each milestone is in `docs/requirements.md`. To run the app, follow `docs/setup.md`.
 
 ## Decisions
 
@@ -30,6 +30,7 @@ Xcode adds new files in these folders to the project by itself. Do not edit the 
 ```
 HoneyMoney/
 ├── HoneyMoney.xcodeproj
+├── HoneyMoney-Info.plist   only keys that Xcode cannot generate
 ├── HoneyMoney/
 │   ├── App/         entry point and dependency setup
 │   ├── Features/    one folder per screen or flow
@@ -50,7 +51,10 @@ Run them from the repo root. Use `iPhone 17` for `<device>`. If the simulator na
 xcodebuild -project HoneyMoney/HoneyMoney.xcodeproj -scheme HoneyMoney -destination 'platform=iOS Simulator,name=<device>' build
 xcodebuild -project HoneyMoney/HoneyMoney.xcodeproj -scheme HoneyMoney -destination 'platform=iOS Simulator,name=<device>' test
 xcodebuild -project HoneyMoney/HoneyMoney.xcodeproj -scheme HoneyMoney -destination 'platform=iOS Simulator,name=<device>' -only-testing:HoneyMoneyTests test
+scripts/test-two-phones.sh
 ```
+
+Run `scripts/test-two-phones.sh` after a change to sync. See `docs/two-phone-test.md`.
 
 ## Rules
 

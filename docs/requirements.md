@@ -107,14 +107,14 @@ Income, bank connection, receipt scan, debt between the two people, Android, iPa
 |------|-------|
 | 1. Xcode project, domain types, money rules with tests | Done |
 | 2. Entry screen and expense list | Done |
-| 3. CloudKit sync and sharing with the partner. Do the checks in 0001 before daily use. | Not started. The membership waits for the owner, see section 4 of [setup.md](setup.md) |
+| 3. CloudKit sync and sharing with the partner. Do the checks in 0001 before daily use. | Built and tested with a simulated iCloud. Off until the owner has the membership, see section 4 of [setup.md](setup.md) |
 | 4. MoneyNote import, export and backup | Done |
 | 5. Categories and fixed costs | Done |
 | 6. Reports and calendar | Done |
 | 7. Foreign currency | Done |
 | 8. TestFlight and daily use | Not started. Comes after milestone 3. |
 
-The hint for the same purchase from both people comes with milestone 3.
+The list shows "Entered by both?" when each person entered an expense with the same day and amount.
 
 ## Open questions
 

@@ -39,7 +39,7 @@ To import your history, put the MoneyNote CSV in the Files app of the iPhone, fo
 
 ## 4. Join the Apple Developer Program
 
-Do this to start milestone 3. It costs about 99 USD a year. Only you can do these steps, because they need your identity and your payment.
+Do this to turn on sync. It costs about 99 USD a year. Only you can do these steps, because they need your identity and your payment.
 
 1. Use the Apple Account that you want to own the app for many years. It must have [two-factor authentication](https://developer.apple.com/programs/enroll/).
 2. Install the **Apple Developer** app from the App Store on your iPhone, or open the [enrollment page](https://developer.apple.com/programs/enroll/).
@@ -59,4 +59,10 @@ Do this after the membership is active.
 4. Add the **Background Modes** capability and select **Remote notifications**. This lets iCloud tell the app about a change.
 5. On both iPhones, make sure that **Settings > your name > iCloud** is on.
 
-An agent writes the sync code and prepares the CloudKit schema.
+Then ask an agent to do these steps:
+
+1. Set `isEnabled` in `CloudSettings.swift` to `true`.
+2. Run the checks in "Check first" of [decision 0001](decisions/0001-data-sync.md) on both iPhones.
+3. Deploy the CloudKit schema to production before the first TestFlight build.
+
+To see sync before you have the membership, follow [two-phone-test.md](two-phone-test.md).
