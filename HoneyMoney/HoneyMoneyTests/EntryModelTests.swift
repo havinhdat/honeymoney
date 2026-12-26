@@ -34,10 +34,11 @@ struct EntryModelTests {
     @Test func digitsTypedWhileTheFieldClearsDoNotJoinTheSavedAmount() async {
         let (model, store) = await make()
         model.draft.amountText = "85"
+        let tapped = ContinuousClock.now
         await model.save(categoryId: "lunch", in: store)
         for (typed, expected) in [("854", "4"), ("8540", "40")] {
             model.draft.amountText = typed
-            model.removeSavedText()
+            model.removeSavedText(now: tapped)
             #expect(model.draft.amountText == expected)
         }
     }
