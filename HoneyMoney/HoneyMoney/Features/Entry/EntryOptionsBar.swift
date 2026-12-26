@@ -35,13 +35,8 @@ struct EntryOptionsBar: View {
             isPickingDay = true
         }
         .tint(model.draft.day == store.today ? nil : .orange)
-        .popover(isPresented: $isPickingDay) {
-            DatePicker("Date", selection: $model.draft.day.date, in: ...store.today.date, displayedComponents: .date)
-                .datePickerStyle(.graphical)
-                .frame(minWidth: 320, minHeight: 340)
-                .padding()
-                .presentationCompactAdaptation(.popover)
-                .onChange(of: model.draft.day) { isPickingDay = false }
+        .sheet(isPresented: $isPickingDay) {
+            DayPickerSheet(day: $model.draft.day, today: store.today)
         }
     }
 

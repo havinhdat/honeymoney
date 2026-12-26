@@ -79,6 +79,33 @@ final class EntryFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testCalendarFitsTheScreenAndSetsADay() {
+        let app = launch()
+        let amount = app.textFields["amount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 10))
+        amount.typeText("85")
+        app.buttons["Today"].tap()
+        let calendar = app.datePickers.firstMatch
+        XCTAssertTrue(calendar.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Close"].isHittable)
+        app.buttons["Previous Month"].tap()
+        XCTAssertTrue(app.buttons["Next Month"].isHittable)
+        XCTAssertGreaterThanOrEqual(calendar.frame.minX, 0)
+        XCTAssertLessThanOrEqual(calendar.frame.maxX, app.frame.maxX)
+        XCTAssertLessThanOrEqual(calendar.frame.maxY, app.frame.maxY)
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "01-calendar"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        calendar.staticTexts["15"].firstMatch.tap()
+        XCTAssertTrue(calendar.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Today"].exists)
+        XCTAssertEqual(amount.value as? String, "85")
+        app.buttons["category-lunch"].tap()
+        XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testMemoIsSavedAndClearedForTheNextExpense() {
         let app = launch()
         let amount = app.textFields["amount"]
