@@ -1,13 +1,9 @@
 import SwiftUI
 
 struct RootView: View {
-    private enum Screen {
-        case entry, expenses, reports, settings
-    }
-
     @Environment(LedgerStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
-    @State private var screen = Screen.entry
+    @State private var screen = AppScreen.entry
 
     var body: some View {
         Group {
@@ -39,10 +35,22 @@ struct RootView: View {
 
     private var tabs: some View {
         TabView(selection: $screen) {
-            Tab("Add", systemImage: "plus.circle", value: Screen.entry) { EntryView() }
-            Tab("Expenses", systemImage: "list.bullet", value: Screen.expenses) { ExpensesView() }
-            Tab("Reports", systemImage: "chart.pie", value: Screen.reports) { ReportsView() }
-            Tab("Settings", systemImage: "gearshape", value: Screen.settings) { SettingsView() }
+            ForEach(AppScreen.allCases) { item in
+                Tab(value: item) {
+                    content(of: item)
+                } label: {
+                    Label { Text(item.title) } icon: { Image(systemName: item.symbol) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func content(of item: AppScreen) -> some View {
+        switch item {
+        case .entry: EntryView(screen: $screen)
+        case .expenses: ExpensesView()
+        case .reports: ReportsView()
+        case .settings: SettingsView()
         }
     }
 }

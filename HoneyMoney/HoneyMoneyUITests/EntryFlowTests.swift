@@ -59,6 +59,26 @@ final class EntryFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testEachScreenOpensWhileTheKeyboardIsVisible() {
+        let app = launch()
+        let amount = app.textFields["amount"]
+        let keyboard = app.keyboards.firstMatch
+        for (button, title) in [("keyboard-expenses", "Expenses"), ("keyboard-reports", "Reports"), ("keyboard-settings", "Settings")] {
+            XCTAssertTrue(amount.waitForExistence(timeout: 10))
+            XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons[button].waitForExistence(timeout: 5))
+            XCTAssertLessThanOrEqual(app.buttons[button].frame.maxY, keyboard.frame.minY)
+            app.buttons[button].tap()
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
+            XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5))
+            app.tabBars.buttons["Add"].tap()
+        }
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        app.buttons["Hide keyboard"].tap()
+        XCTAssertTrue(app.buttons["keyboard-reports"].waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
     func testMemoIsSavedAndClearedForTheNextExpense() {
         let app = launch()
         let amount = app.textFields["amount"]

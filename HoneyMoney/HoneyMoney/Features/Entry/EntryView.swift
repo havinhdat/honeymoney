@@ -2,13 +2,14 @@ import SwiftUI
 
 struct EntryView: View {
     @Environment(LedgerStore.self) private var store
+    @Binding var screen: AppScreen
     @State private var model: EntryModel?
 
     var body: some View {
         NavigationStack {
             Group {
                 if let model {
-                    EntryForm(model: model)
+                    EntryForm(model: model, screen: $screen)
                 }
             }
             .navigationTitle("New expense")
@@ -32,7 +33,9 @@ private struct EntryForm: View {
     @Environment(LedgerStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
     @Bindable var model: EntryModel
+    @Binding var screen: AppScreen
     @FocusState private var focus: EntryField?
+    @State private var isKeyboardVisible = false
     @State private var isShowingBills = false
     @State private var isShowingPeople = false
 
@@ -53,14 +56,17 @@ private struct EntryForm: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .contentMargins(.bottom, 56, for: .scrollContent)
+            .contentMargins(.bottom, 64, for: .scrollContent)
         }
         .background { Color(.systemGroupedBackground).ignoresSafeArea() }
         .loadsRate(for: $model.draft, isLoading: $model.isLoadingRate)
-        .overlay(alignment: .bottomTrailing) {
-            if focus != nil {
-                hideKeyboardButton
+        .overlay(alignment: .bottom) {
+            if focus != nil, isKeyboardVisible {
+                KeyboardNavigationBar(screen: $screen) { focus = nil }
             }
+        }
+        .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.bottom > KeyboardNavigationBar.smallestKeyboardHeight } action: {
+            isKeyboardVisible = $0
         }
         .sensoryFeedback(.success, trigger: model.savedCount)
         .sensoryFeedback(.error, trigger: model.rejectedCount)
@@ -88,18 +94,6 @@ private struct EntryForm: View {
         }
         .sheet(isPresented: $isShowingBills) { WaitingBillsView() }
         .sheet(isPresented: $isShowingPeople) { NamesSheet() }
-    }
-
-    private var hideKeyboardButton: some View {
-        Button("Hide keyboard", systemImage: "keyboard.chevron.compact.down") {
-            focus = nil
-        }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .controlSize(.large)
-        .padding(.trailing)
-        .padding(.bottom, 8)
     }
 
     private var namesButton: some View {
@@ -227,6 +221,6 @@ private struct NamesSheet: View {
 }
 
 #Preview {
-    EntryView()
+    EntryView(screen: .constant(.entry))
         .previewStore()
 }
