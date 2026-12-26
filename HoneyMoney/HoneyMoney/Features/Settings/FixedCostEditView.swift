@@ -82,7 +82,7 @@ struct FixedCostEditView: View {
                     Button("Save") {
                         guard let result else { return }
                         Task {
-                            if await store.put(result) { dismiss() }
+                            if await store.put(result, editedFrom: original) { dismiss() }
                         }
                     }
                     .disabled(result == nil)

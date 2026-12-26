@@ -15,6 +15,7 @@ final class LedgerStore {
     private(set) var deletedExpenses: [Expense] = []
     private(set) var today: Day
     private(set) var lastDeleted: Expense?
+    private(set) var samePurchaseIds: Set<String> = []
     var saveFailed = false
     var openSheets = 0
 
@@ -27,6 +28,7 @@ final class LedgerStore {
     }
 
     let rates: any RateSource
+    let sync: HouseholdSync?
 
     private static let ownerKey = "ownerId"
     private static let currencyKey = "currency"
@@ -39,12 +41,14 @@ final class LedgerStore {
     init(
         repository: any LedgerRepository,
         rates: any RateSource,
+        sync: HouseholdSync? = nil,
         defaults: UserDefaults? = nil,
         calendar: @autoclosure @escaping () -> Calendar = .localGregorian,
         now: @escaping () -> Date = { Date() }
     ) {
         self.repository = repository
         self.rates = rates
+        self.sync = sync
         self.defaults = defaults
         self.calendar = calendar
         self.now = now
@@ -86,6 +90,7 @@ final class LedgerStore {
         do {
             show(try await repository.load())
             phase = .ready
+            sync?.follow(self)
             await refreshDay()
         } catch let error as LedgerError {
             phase = .failed(error)
@@ -104,7 +109,7 @@ final class LedgerStore {
 
     func refreshDay() async {
         today = Day(now(), calendar: calendar())
-        guard phase == .ready else { return }
+        guard phase == .ready, sync?.summary.hasAllData ?? true else { return }
         let due = FixedCostSchedule.missing(
             costs: ledger.fixedCosts.filter { !$0.asksForAmount },
             existingIds: allExpenseIds,
@@ -115,6 +120,12 @@ final class LedgerStore {
             return .addExpense(FixedCostSchedule.expense(for: occurrence, amountVND: amount, enteredBy: ownerId, now: now()))
         }
         await save(changes)
+    }
+
+    func showReceivedChanges(startsMissingCosts: Bool) async {
+        guard phase == .ready, let latest = try? await repository.load() else { return }
+        if latest != ledger { show(latest) }
+        if startsMissingCosts { await refreshDay() }
     }
 
     @discardableResult
@@ -141,7 +152,7 @@ final class LedgerStore {
     @discardableResult
     func update(_ expense: Expense, with draft: ExpenseDraft, categoryId: String) async -> Bool {
         guard let amountVND = draft.amountVND, amountVND > 0, draft.day <= today else { return false }
-        let expense = current(expense)
+        let latest = current(expense)
         var changed = expense
         changed.amountVND = amountVND
         changed.original = draft.original
@@ -154,7 +165,8 @@ final class LedgerStore {
         } else {
             changed.applyMajorLimit(ledger.majorLimit)
         }
-        return await write(changed, over: expense)
+        let merged = ThreeWayMerge(base: expense, local: changed, remote: latest, isLocalLater: true).merged
+        return await write(merged, over: latest)
     }
 
     @discardableResult
@@ -204,14 +216,15 @@ final class LedgerStore {
     }
 
     @discardableResult
-    func put(_ category: Category) async -> Bool {
-        await save([.putCategory(category)])
+    func put(_ category: Category, editedFrom original: Category? = nil) async -> Bool {
+        guard let original, let latest = self.category(category.id) else { return await save([.putCategory(category)]) }
+        return await save([.putCategory(ThreeWayMerge(base: original, local: category, remote: latest, isLocalLater: true).merged)])
     }
 
     @discardableResult
     func reorder(_ categories: [Category]) async -> Bool {
-        await save(categories.enumerated().map { index, category in
-            var moved = category
+        await save(categories.enumerated().compactMap { index, category in
+            guard var moved = self.category(category.id), moved.order != index else { return nil }
             moved.order = index
             return .putCategory(moved)
         })
@@ -221,12 +234,15 @@ final class LedgerStore {
     func setArchived(_ isArchived: Bool, category: Category) async -> Bool {
         var changed = category
         changed.archivedAt = isArchived ? now() : nil
-        return await put(changed)
+        return await put(changed, editedFrom: category)
     }
 
     @discardableResult
-    func put(_ cost: FixedCost) async -> Bool {
+    func put(_ cost: FixedCost, editedFrom original: FixedCost? = nil) async -> Bool {
         var edited = cost
+        if let original, let latest = ledger.fixedCosts.first(where: { $0.id == cost.id }) {
+            edited = ThreeWayMerge(base: original, local: cost, remote: latest, isLocalLater: true).merged
+        }
         edited.isEditedByUser = true
         guard await save([.putFixedCost(edited)]) else { return false }
         await refreshDay()
@@ -235,7 +251,7 @@ final class LedgerStore {
 
     @discardableResult
     func archive(_ cost: FixedCost) async -> Bool {
-        var changed = cost
+        var changed = ledger.fixedCosts.first { $0.id == cost.id } ?? cost
         changed.archivedAt = now()
         return await save([.putFixedCost(changed)])
     }
@@ -263,6 +279,7 @@ final class LedgerStore {
     func replaceAll(with ledger: Ledger) async -> Bool {
         guard await save([.replaceAll(ledger)]) else { return false }
         phase = .ready
+        sync?.follow(self)
         if !ledger.people.contains(where: { $0.id == ownerId }), let first = ledger.people.first {
             ownerId = first.id
         }
@@ -301,6 +318,7 @@ final class LedgerStore {
         do {
             try await repository.save(changes)
             show(try await repository.load())
+            sync?.sendSoon()
             return true
         } catch {
             saveFailed = true
@@ -316,6 +334,7 @@ final class LedgerStore {
                 : $0.day > $1.day
         }
         expenses = sorted.filter { $0.deletedAt == nil && $0.amountVND > 0 }
+        samePurchaseIds = SamePurchase.ids(in: expenses)
         deletedExpenses = sorted
             .filter { $0.deletedAt != nil && $0.amountVND > 0 }
             .sorted { ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast) }

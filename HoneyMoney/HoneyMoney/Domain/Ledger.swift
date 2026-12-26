@@ -10,6 +10,7 @@ nonisolated struct Ledger: Codable, Hashable, Sendable {
     var fixedCosts: [FixedCost]
     var expenses: [Expense]
     var majorLimit: Int
+    var householdOwnerId: String?
 
     static let initial = Ledger(
         people: [.first, .second],

@@ -38,6 +38,7 @@ struct ExpenseListView: View {
                     .id(limit)
             }
         }
+        .refreshesSync(store.sync)
         .searchable(text: $searchText, prompt: "Memo or category")
         .onChange(of: searchText) { limit = Self.pageSize }
         .overlay {

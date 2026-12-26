@@ -17,6 +17,11 @@ struct ExpenseRow: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
                     }
+                    if store.samePurchaseIds.contains(expense.id) {
+                        Text("Entered by both?")
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
+                    }
                 }
             } amount: {
                 HStack(spacing: 4) {

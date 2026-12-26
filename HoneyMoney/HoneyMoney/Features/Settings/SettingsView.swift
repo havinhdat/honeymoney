@@ -20,6 +20,15 @@ struct SettingsView: View {
                     NavigationLink("Categories") { CategoriesView() }
                     NavigationLink("People") { PeopleView() }
                 }
+                if let sync = store.sync {
+                    Section {
+                        NavigationLink {
+                            SharingView(sync: sync)
+                        } label: {
+                            Label("Sharing", systemImage: sync.summary.problem == nil ? "person.2.badge.gearshape" : "exclamationmark.icloud")
+                        }
+                    }
+                }
                 Section {
                     Picker("Major expense from", selection: majorLimit) {
                         ForEach(limits, id: \.self) { Text($0.vndText).tag($0) }
@@ -29,7 +38,11 @@ struct SettingsView: View {
                     NavigationLink("Import and export") { DataView() }
                     NavigationLink("Recently deleted") { RecentlyDeletedView() }
                 } footer: {
-                    Text("Your data is only on this iPhone. It does not sync yet. Export a backup regularly.")
+                    if store.sync?.isOn ?? false {
+                        Text("A delete goes to both iPhones. Export a backup regularly.")
+                    } else {
+                        Text("Your data is only on this iPhone. Export a backup regularly.")
+                    }
                 }
                 Section {
                     LabeledContent("Version", value: version)

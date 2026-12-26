@@ -70,7 +70,7 @@ struct CategoryEditView: View {
                         var saved = category
                         saved.name = trimmedName
                         Task {
-                            if await store.put(saved) { dismiss() }
+                            if await store.put(saved, editedFrom: original) { dismiss() }
                         }
                     }
                     .disabled(trimmedName.isEmpty)

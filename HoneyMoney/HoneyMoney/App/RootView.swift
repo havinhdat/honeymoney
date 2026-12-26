@@ -9,7 +9,7 @@ struct RootView: View {
         Group {
             switch store.phase {
             case .loading: ProgressView()
-            case .ready: tabs
+            case .ready: tabs.answersInvitations(store)
             case .failed(let error): LoadFailedView(error: error)
             }
         }
@@ -28,7 +28,10 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
-            Task { await store.refreshDay() }
+            Task {
+                await store.refreshDay()
+                await store.sync?.syncNow()
+            }
         }
         .showsSaveErrors(inSheet: false)
     }
@@ -41,6 +44,7 @@ struct RootView: View {
                 } label: {
                     Label { Text(item.title) } icon: { Image(systemName: item.symbol) }
                 }
+                .badge(item == .settings && store.sync?.summary.problem != nil ? Text(verbatim: "!") : nil)
             }
         }
     }
