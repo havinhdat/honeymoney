@@ -13,17 +13,12 @@ struct DataView: View {
     var body: some View {
         Form {
             Section {
-                ShareLink("Expenses (CSV)", item: csv(.expenses), preview: SharePreview("Expenses"))
-                ShareLink("Categories (CSV)", item: csv(.categories), preview: SharePreview("Categories"))
-                ShareLink("Fixed costs (CSV)", item: csv(.fixedCosts), preview: SharePreview("Fixed costs"))
-                ShareLink("Full backup (JSON)", item: BackupExport(ledger: store.ledger, day: store.today), preview: SharePreview("Honey Money backup"))
+                ShareLink("Full backup", item: BackupExport(ledger: store.ledger, day: store.today), preview: SharePreview("Honey Money backup"))
+                ShareLink("Expenses for MoneyNote", item: MoneyNoteExport(ledger: store.ledger, day: store.today), preview: SharePreview("Expenses for MoneyNote"))
             } header: {
                 Text("Export")
-            }
-            Section {
-                ShareLink("Expenses for MoneyNote (CSV)", item: csv(.moneyNote), preview: SharePreview("Expenses for MoneyNote"))
             } footer: {
-                Text("Same layout as a MoneyNote export. It leaves out who paid, Major, and the original currency. Use the full backup to keep everything.")
+                Text("The MoneyNote file leaves out who paid, Major, and the original currency.")
             }
             Section {
                 Button("Import from MoneyNote", systemImage: "square.and.arrow.down") {
@@ -68,10 +63,6 @@ struct DataView: View {
 
     private var isShowingProblem: Binding<Bool> {
         Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })
-    }
-
-    private func csv(_ kind: ExportKind) -> CSVExport {
-        CSVExport(kind: kind, ledger: store.ledger, day: store.today)
     }
 
     private func open(_ picked: Result<URL, any Error>) async {

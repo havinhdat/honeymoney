@@ -45,21 +45,8 @@ struct StorageTests {
 
     @Test func csvKeepsQuotesCommasAndLines() {
         let rows = [["a,b", "say \"hi\"", "line\nbreak"], ["phở", "", "x"]]
-        #expect(CSV.parse(CSV.write(rows)) == rows)
+        #expect(CSV.parse(CSV.lines(rows, ending: "\n")) == rows)
         #expect(CSV.parse("a,b\r\nc,d") == [["a", "b"], ["c", "d"]])
-    }
-
-    @Test func exportLeavesOutDeletedAndNamesPeople() throws {
-        var ledger = sample
-        ledger.expenses[0].paidBy = Person.second.id
-        var deleted = TestData.expense(1, on: "2026-12-24")
-        deleted.deletedAt = TestData.now
-        ledger.expenses.append(deleted)
-        let rows = CSV.parse(LedgerExport.expensesCSV(ledger))
-        #expect(rows.count == 2)
-        #expect(Array(rows[1].prefix(5)) == ["2026-12-25", "Lunch", "82500", "Phở, \"đặc biệt\"", "Person 2"])
-        #expect(CSV.parse(LedgerExport.fixedCostsCSV(ledger)).count == 2)
-        #expect(CSV.parse(LedgerExport.categoriesCSV(ledger)).count == ledger.categories.count + 1)
     }
 
     @Test func previousCopyRecoversADamagedFile() async throws {

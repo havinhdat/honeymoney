@@ -17,7 +17,6 @@ nonisolated struct MoneyNoteRow: Hashable, Sendable {
 nonisolated struct MoneyNoteFile: Sendable {
     static let header = ["Date", "Category", "Amount", "Memo", "Type", "Fixed Cost"]
     static let expenseType = "Expense"
-    static let fixedCostMark = "Fixed Cost"
     static let lineBreak = "\\n"
 
     let rows: [MoneyNoteRow]

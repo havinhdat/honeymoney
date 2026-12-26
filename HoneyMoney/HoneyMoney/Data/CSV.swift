@@ -49,10 +49,6 @@ nonisolated enum CSV {
         return rows
     }
 
-    static func write(_ rows: [[String]]) -> String {
-        "\u{FEFF}" + lines(rows, ending: "\r\n")
-    }
-
     static func lines(_ rows: [[String]], ending: String) -> String {
         rows.map { $0.map(escaped).joined(separator: ",") + ending }.joined()
     }
