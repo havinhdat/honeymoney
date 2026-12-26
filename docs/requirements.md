@@ -81,6 +81,7 @@ See [0001](decisions/0001-data-sync.md).
 ## 5. Import and export
 
 - Export a full backup to JSON. Use the system share sheet. There is no separate export of expenses, categories or fixed costs. Sync is not a backup, because a delete goes to both phones. This export is the backup.
+- **Planned, not built:** a daily backup to a folder in iCloud Drive, see [0006](decisions/0006-automatic-backup.md).
 - Export a file that MoneyNote can restore, so that the owner can go back to MoneyNote. This file has no person, Major flag or original currency. The owner imported three such files in MoneyNote on a Mac on 2026-12-26, one with the full history.
 - MoneyNote has two CSV files. The report has one line for each expense, and MoneyNote cannot import it. The backup has five tables: expenses, categories, fixed costs, books and budgets. The export uses the backup layout. The import reads the report.
 - MoneyNote has no bill that asks for an amount, so the export writes such a fixed cost as ended. It leaves out a fixed cost that has no expense yet.
@@ -113,6 +114,7 @@ Income, bank connection, receipt scan, debt between the two people, Android, iPa
 | 6. Reports and calendar | Done |
 | 7. Foreign currency | Done |
 | 8. TestFlight and daily use | Not started. Comes after milestone 3. |
+| 9. Automatic backup to iCloud Drive | Planned. The owner decides when to start. |
 
 The list shows "Entered by both?" when each person entered an expense with the same day and amount.
 

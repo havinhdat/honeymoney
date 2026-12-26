@@ -20,6 +20,7 @@ The app works on one iPhone, with data in a local file. Sync with CloudKit is bu
 - Money and exchange rates: `docs/decisions/0003-money-and-exchange-rates.md`
 - Major expenses: `docs/decisions/0004-major-expenses.md`
 - Fixed costs: `docs/decisions/0005-fixed-costs.md`
+- Automatic backup, planned and not built: `docs/decisions/0006-automatic-backup.md`
 
 When the owner decides something new, add or update a file in `docs/decisions/` and this list.
 
